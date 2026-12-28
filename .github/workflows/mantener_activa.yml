@@ -1,0 +1,106 @@
+name: Mantener activa Streamlit (SoloQ USS)
+
+on:
+  schedule:
+    # Cada 6 horas, todos los días
+    - cron: '0 */6 * * *'
+  # Permite probarlo manualmente desde la pestaña Actions
+  workflow_dispatch:
+
+jobs:
+  despertar-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Instalar Playwright y Chromium
+        run: |
+          python3 -m venv /tmp/pw-env
+          /tmp/pw-env/bin/pip install --quiet playwright
+          /tmp/pw-env/bin/playwright install --with-deps chromium
+
+      - name: Abrir app y despertarla si está en reposo
+        env:
+          APP_URL: "https://soloq-challenge-uss-2027.streamlit.app"
+        run: |
+          /tmp/pw-env/bin/python - << 'EOF'
+          import os
+          import sys
+          from playwright.sync_api import sync_playwright
+
+          app_url = os.environ["APP_URL"].strip()
+
+          def esta_dormida(page) -> bool:
+              for ctx in [page] + page.frames:
+                  try:
+                      if ctx.get_by_text("This app has gone to sleep", exact=False).count() > 0:
+                          return True
+                      if ctx.get_by_role("button", name="Yes, get this app back up!").count() > 0:
+                          return True
+                  except Exception:
+                      continue
+              return False
+
+          def clic_despertar(page) -> bool:
+              for ctx in [page] + page.frames:
+                  try:
+                      boton = ctx.get_by_role("button", name="Yes, get this app back up!")
+                      if boton.count() > 0 and boton.first.is_visible():
+                          print("Pantalla Zzzz detectada. Presionando botón para despertar...")
+                          boton.first.click()
+                          return True
+                  except Exception:
+                      continue
+              return False
+
+          def app_cargada(page) -> bool:
+              if esta_dormida(page):
+                  return False
+              for ctx in [page] + page.frames:
+                  try:
+                      if ctx.locator('[data-testid="stAppViewContainer"], [data-testid="stApp"], .stApp').count() > 0:
+                          return True
+                  except Exception:
+                      continue
+              return False
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              print(f"Accediendo a {app_url} ...")
+              page.goto(app_url, wait_until="domcontentloaded", timeout=60000)
+
+              # Esperar hasta 40 s a que cargue la app o aparezca la pantalla de reposo
+              dormida = False
+              cargada = False
+              for _ in range(8):
+                  page.wait_for_timeout(5000)
+                  if esta_dormida(page):
+                      dormida = True
+                      break
+                  if app_cargada(page):
+                      cargada = True
+                      break
+
+              if dormida:
+                  clic_despertar(page)
+                  # Esperar hasta 3 minutos a que el contenedor vuelva a levantar
+                  for intento in range(18):
+                      page.wait_for_timeout(10000)
+                      if app_cargada(page):
+                          print(f"App despertada correctamente (intento {intento + 1}).")
+                          cargada = True
+                          break
+                      if esta_dormida(page):
+                          clic_despertar(page)
+
+              if not cargada:
+                  print("ERROR: La app no terminó de cargar o sigue en reposo.")
+                  browser.close()
+                  sys.exit(1)
+
+              # Mantener la sesión WebSocket activa unos segundos
+              page.wait_for_timeout(15000)
+              print(f"OK — Aplicación activa. Título: {page.title()}")
+              browser.close()
+          EOF
