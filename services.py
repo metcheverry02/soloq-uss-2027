@@ -54,12 +54,11 @@ def normalizar_usuario_uss(raw: str) -> tuple[str | None, str | None, str | None
     if not u:
         return None, None, "Debes ingresar tu usuario USS."
 
-    sufijo = f"@{USS_DOMAIN}"
-    if u.endswith(sufijo):
-        u = u[: -len(sufijo)].strip()
-
+    # Si incluye '@' (ej: @correo.uss.cl, @uss.cl, error de tipeo, etc.), conserva solo lo anterior
     if "@" in u:
-        return None, None, f"Solo se admite el usuario institucional (@{USS_DOMAIN})."
+        u = u.split("@", 1)[0].strip()
+        if not u:
+            return None, None, f"Falta tu usuario antes de @{USS_DOMAIN}."
 
     if not re.fullmatch(r"[a-z0-9._-]+", u):
         return (
@@ -68,7 +67,7 @@ def normalizar_usuario_uss(raw: str) -> tuple[str | None, str | None, str | None
             "El usuario USS solo puede contener letras, números, puntos, guiones o guion bajo (sin espacios).",
         )
 
-    return u, f"{u}{sufijo}", None
+    return u, f"{u}@{USS_DOMAIN}", None
 
 
 def generar_codigo_y_hash(email: str) -> tuple[str, str]:
