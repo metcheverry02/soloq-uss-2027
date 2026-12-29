@@ -265,6 +265,30 @@ def send_welcome_email(
         html_content=body,
     )
 
+def send_profile_edit_code(
+    to_email: str, full_name: str, codigo: str
+) -> tuple[bool, str | None]:
+    safe_name = html.escape(full_name)
+    body = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; color: #1f2937;">
+      <h2>SoloQ Challenge USS 2027</h2>
+      <p>Hola <strong>{safe_name}</strong>,</p>
+      <p>Recibimos una solicitud para editar los datos de tu perfil.</p>
+      <p>Tu código de acceso es:</p>
+      <div style="font-size: 32px; font-weight: bold; letter-spacing: 6px; padding: 14px 20px; background: #f3f4f6; border-radius: 8px; display: inline-block;">
+        {codigo}
+      </div>
+      <p style="margin-top: 16px; font-size: 13px; color: #6b7280;">
+        Este código vence en {CODE_TTL_MINUTES} minutos y es personal. Si no solicitaste editar tu perfil, ignora este mensaje.
+      </p>
+    </div>
+    """
+    return _send_brevo_email(
+        to_email=to_email,
+        to_name=full_name,
+        subject="Código para editar tu perfil — SoloQ Challenge USS",
+        html_content=body,
+    )
 
 def formatear_rango(tier: str, division: str | None) -> str:
     if tier in ("UNRANKED", "MASTER", "GRANDMASTER", "CHALLENGER"):
