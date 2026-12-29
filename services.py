@@ -19,6 +19,7 @@ from config import (
     DIV_ORDER,
     PLATFORM,
     REGIONAL,
+    TIER_LABELS_ES,
     TIER_ORDER,
     USS_DOMAIN,
     calc_lp_score,
@@ -291,9 +292,11 @@ def send_profile_edit_code(
     )
 
 def formatear_rango(tier: str, division: str | None) -> str:
-    if tier in ("UNRANKED", "MASTER", "GRANDMASTER", "CHALLENGER"):
-        return tier
-    return f"{tier} {division or ''}".strip()
+    tier_key = (tier or "UNRANKED").upper()
+    tier_es = TIER_LABELS_ES.get(tier_key, tier_key)
+    if tier_key in ("UNRANKED", "MASTER", "GRANDMASTER", "CHALLENGER"):
+        return tier_es
+    return f"{tier_es} {division or ''}".strip()
 
 
 @st.cache_data(ttl=120)
