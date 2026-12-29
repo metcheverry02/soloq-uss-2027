@@ -22,6 +22,7 @@ from services import (
     verificar_canal_twitch,
     verificar_codigo,
     verify_riot_las,
+    formatear_rango,
 )
 
 st.title("📝 Inscripción — SoloQ Challenge USS")
@@ -377,7 +378,7 @@ else:
             try:
                 admin.table("rank_snapshots").insert({"player_id": player_id, **snap}).execute()
                 if snap["tier"] in ("UNRANKED", "MASTER", "GRANDMASTER", "CHALLENGER"):
-                    rango_inicial = f"{snap['tier']} · {snap['lp']} LP"
+                    rango_inicial = f"{formatear_rango(snap['tier'], snap['division'])} · {snap['lp']} LP"
                 else:
                     rango_inicial = f"{snap['tier']} {snap['division']} · {snap['lp']} LP"
             except Exception as exc:
