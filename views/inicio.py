@@ -1,4 +1,3 @@
-
 import streamlit as st
 
 from config import BASES_URL, DISCORD_URL
@@ -9,6 +8,7 @@ with col_logo:
     st.image("logo.png", width=64)
 with col_titulo:
     st.title("SoloQ Challenge USS — Temporada 1 2027")
+
 st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 
 st.markdown(
