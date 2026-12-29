@@ -3,9 +3,9 @@ import streamlit as st
 from config import BASES_URL, DISCORD_URL
 from services import cargar_leaderboard
 
-col_logo, col_titulo = st.columns([1, 12], vertical_alignment="center")
+col_logo, col_titulo = st.columns([1, 10], gap="small", vertical_alignment="center")
 with col_logo:
-    st.image("logo.png", width=64)
+    st.image("logo.png", width=120)
 with col_titulo:
     st.title("SoloQ Challenge USS — Temporada 1 2027")
 
