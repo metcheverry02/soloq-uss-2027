@@ -3,12 +3,12 @@ from datetime import datetime, timedelta, timezone
 import streamlit as st
 
 from config import (
-    CARRERAS,
     CODE_TTL_MINUTES,
     MAX_CODE_ATTEMPTS,
     RESEND_COOLDOWN_SECONDS,
     SEDES,
     USS_DOMAIN,
+    carreras_de_sede,
 )
 from services import (
     cargar_leaderboard,
@@ -49,6 +49,8 @@ auth = st.session_state.get("perfil_auth")
 if auth:
     verified_at = parse_iso_utc(auth["verified_at"])
     if (datetime.now(timezone.utc) - verified_at).total_seconds() > SESSION_TTL_MINUTES * 60:
+        for k in [k for k in st.session_state if k.startswith("perfil_edit_")]:
+            st.session_state.pop(k, None)
         st.session_state.pop("perfil_auth", None)
         st.session_state["perfil_flash"] = (
             "warning",
@@ -73,17 +75,21 @@ if auth:
         st.stop()
 
     player = res.data[0]
+    pid = player["id"]
     curr_riot_name = player["riot_game_name"].strip()
     curr_riot_tag = player["riot_tag_line"].strip().lstrip("#")
     curr_twitch = (player.get("twitch_username") or "").strip().lower()
 
-    sedes_opciones = list(SEDES)
-    if player["sede"] not in sedes_opciones:
-        sedes_opciones.append(player["sede"])
+    # Mapea valores antiguos de prueba para evitar errores al abrir el perfil
+    sede_guardada = player["sede"]
+    if sede_guardada == "Paicaví":
+        sede_guardada = "Concepción"
+    elif sede_guardada == "Bellavista":
+        sede_guardada = "Santiago"
 
-    carreras_opciones = list(CARRERAS)
-    if player["career"] not in carreras_opciones:
-        carreras_opciones.append(player["career"])
+    sedes_opciones = list(SEDES)
+    if sede_guardada not in sedes_opciones:
+        sedes_opciones.insert(0, sede_guardada)
 
     st.subheader(f"Editando perfil de {player['full_name']}")
     st.caption(
@@ -91,32 +97,62 @@ if auth:
         "lo volveremos a verificar en **LAS** antes de aplicar los cambios."
     )
 
-    with st.form("form_editar_perfil"):
+    with st.container(border=True):
         c1, c2 = st.columns(2)
-        nombre = c1.text_input("Nombre", value=player["first_name"])
-        apellido = c2.text_input("Apellido", value=player["last_name"])
+        nombre = c1.text_input(
+            "Nombre",
+            value=player["first_name"],
+            key=f"perfil_edit_{pid}_nombre",
+        )
+        apellido = c2.text_input(
+            "Apellido",
+            value=player["last_name"],
+            key=f"perfil_edit_{pid}_apellido",
+        )
 
         c3, c4 = st.columns([2, 1])
-        riot_name = c3.text_input("ID Riot (sin #)", value=curr_riot_name)
-        riot_tag = c4.text_input("Tag (sin #)", value=curr_riot_tag)
+        riot_name = c3.text_input(
+            "ID Riot (sin #)",
+            value=curr_riot_name,
+            key=f"perfil_edit_{pid}_riot_name",
+        )
+        riot_tag = c4.text_input(
+            "Tag (sin #)",
+            value=curr_riot_tag,
+            key=f"perfil_edit_{pid}_riot_tag",
+        )
 
         st.text_input(
             "Correo institucional asociado (no editable)",
             value=player["uss_email"],
             disabled=True,
             help="Si necesitas cambiar el correo asociado, contacta a la organización.",
+            key=f"perfil_edit_{pid}_email_ro",
         )
 
         c5, c6 = st.columns(2)
         sede = c5.selectbox(
             "Sede USS",
             sedes_opciones,
-            index=sedes_opciones.index(player["sede"]),
+            index=sedes_opciones.index(sede_guardada),
+            key=f"perfil_edit_{pid}_sede",
         )
+
+        carreras_opciones = list(carreras_de_sede(sede))
+        if not carreras_opciones:
+            carreras_opciones = [player["career"]]
+
+        idx_carrera = (
+            carreras_opciones.index(player["career"])
+            if player["career"] in carreras_opciones
+            else 0
+        )
+        # key vinculada a la sede para reiniciar limpiamente al cambiar de sede
         carrera = c6.selectbox(
             "Carrera",
             carreras_opciones,
-            index=carreras_opciones.index(player["career"]),
+            index=idx_carrera,
+            key=f"perfil_edit_{pid}_carrera_{sede}",
         )
 
         twitch_raw = st.text_input(
@@ -124,10 +160,14 @@ if auth:
             value=curr_twitch,
             placeholder="Ej: tu_usuario o https://twitch.tv/tu_usuario",
             help="Déjalo vacío si quieres quitar tu canal del Ranking.",
+            key=f"perfil_edit_{pid}_twitch",
         )
 
-        guardar = st.form_submit_button(
-            "Guardar cambios", type="primary", use_container_width=True
+        guardar = st.button(
+            "Guardar cambios",
+            type="primary",
+            use_container_width=True,
+            key=f"perfil_edit_{pid}_guardar",
         )
 
     b1, b2 = st.columns(2)
@@ -135,6 +175,8 @@ if auth:
         st.page_link("views/ranking.py", label="Ver Ranking", icon="🏆", use_container_width=True)
     with b2:
         if st.button("Cerrar sesión", use_container_width=True):
+            for k in [k for k in st.session_state if k.startswith("perfil_edit_")]:
+                st.session_state.pop(k, None)
             st.session_state.pop("perfil_auth", None)
             st.session_state["perfil_paso"] = "solicitar"
             st.rerun()
@@ -148,6 +190,10 @@ if auth:
 
         if not nombre or not apellido or not riot_name or not riot_tag:
             st.error("Completa nombre, apellido, ID Riot y Tag.")
+            st.stop()
+
+        if carrera not in carreras_de_sede(sede):
+            st.error("La carrera seleccionada no está disponible en esa sede.")
             st.stop()
 
         cambio_riot = (riot_name != curr_riot_name) or (riot_tag != curr_riot_tag)
@@ -262,6 +308,9 @@ if auth:
                     rango_msg = f" Nuevo rango detectado: **{rango_txt}**."
                 except Exception as exc:
                     print(f"[SUPABASE] Error snapshot tras edición de perfil: {exc}")
+
+        for k in [k for k in st.session_state if k.startswith("perfil_edit_")]:
+            st.session_state.pop(k, None)
 
         cargar_leaderboard.clear()
         st.session_state["perfil_flash"] = (
@@ -438,19 +487,4 @@ else:
             .limit(1)
             .execute()
         )
-        if not player_res.data or not player_res.data[0].get("active", True):
-            st.error("Tu inscripción no está activa o no fue encontrada.")
-            st.stop()
-
-        st.session_state.pop("perfil_pending_usuario_uss", None)
-        st.session_state["perfil_paso"] = "solicitar"
-        st.session_state["perfil_auth"] = {
-            "player_id": player_res.data[0]["id"],
-            "email": email_uss,
-            "verified_at": now_utc.isoformat(),
-        }
-        st.session_state["perfil_flash"] = (
-            "success",
-            "Acceso verificado. Edita los datos que necesites y presiona Guardar cambios.",
-        )
-        st.rerun()
+        if not player_res.data or not player_res.data[0].get("active
