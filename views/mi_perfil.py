@@ -21,6 +21,7 @@ from services import (
     verificar_canal_twitch,
     verificar_codigo,
     verify_riot_las,
+    formatear_rango,
 )
 
 SESSION_TTL_MINUTES = 30
@@ -293,7 +294,7 @@ if auth:
             st.error("Ocurrió un error guardando los cambios. Intenta nuevamente.")
             st.stop()
 
-        rango_msg = ""
+rango_msg = ""
         if cambio_puuid:
             snap = fetch_soloq_snapshot(new_puuid)
             if snap:
@@ -301,10 +302,7 @@ if auth:
                     admin.table("rank_snapshots").insert(
                         {"player_id": player["id"], **snap}
                     ).execute()
-                    if snap["tier"] in ("UNRANKED", "MASTER", "GRANDMASTER", "CHALLENGER"):
-                        rango_txt = f"{snap['tier']} · {snap['lp']} LP"
-                    else:
-                        rango_txt = f"{snap['tier']} {snap['division']} · {snap['lp']} LP"
+                    rango_txt = f"{formatear_rango(snap['tier'], snap['division'])} · {snap['lp']} LP"
                     rango_msg = f" Nuevo rango detectado: **{rango_txt}**."
                 except Exception as exc:
                     print(f"[SUPABASE] Error snapshot tras edición de perfil: {exc}")
