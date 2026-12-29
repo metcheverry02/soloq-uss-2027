@@ -1,21 +1,14 @@
-import base64
-from pathlib import Path
+
 import streamlit as st
 
 from config import BASES_URL, DISCORD_URL
 from services import cargar_leaderboard
 
-logo_b64 = base64.b64encode(Path("logo.png").read_bytes()).decode("utf-8")
-st.markdown(
-    f"""
-    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 0.5rem;">
-        <img src="data:image/png;base64,{logo_b64}" alt="Logo SoloQ Challenge USS"
-             style="width: 56px; height: 56px; object-fit: contain; border-radius: 10px;" />
-        <h1 style="margin: 0; padding: 0;">SoloQ Challenge USS — Temporada 1 2027</h1>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+col_logo, col_titulo = st.columns([1, 12], vertical_alignment="center")
+with col_logo:
+    st.image("logo.png", width=64)
+with col_titulo:
+    st.title("SoloQ Challenge USS — Temporada 1 2027")
 st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 
 st.markdown(
