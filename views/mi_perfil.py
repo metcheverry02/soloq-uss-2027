@@ -115,5 +115,13 @@ if auth:
         )
         carrera = c6.selectbox(
             "Carrera",
-            carreras
+            carreras_opciones,
+            index=carreras_opciones.index(player["career"]),
+        )
+
+        twitch_raw = st.text_input(
+            "Canal de Twitch (opcional)",
+            value=curr_twitch,
+            placeholder="Ej: tu_usuario o https://twitch.tv/tu_usuario",
+            help="Déjalo vacío si quieres quitar tu canal del Ranking.",
         )
