@@ -46,6 +46,28 @@ def riot_get(url: str, headers: dict):
     return None
 
 
+def update_sync_status(
+    sb_headers: dict, players_checked: int, changes_saved: int
+) -> None:
+    fin_iso = datetime.now(timezone.utc).isoformat()
+    resp = requests.post(
+        f"{SUPABASE_URL}/rest/v1/sync_status?on_conflict=id",
+        headers={
+            **sb_headers,
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        },
+        json={
+            "id": 1,
+            "last_sync_at": fin_iso,
+            "players_checked": players_checked,
+            "changes_saved": changes_saved,
+        },
+        timeout=15,
+    )
+    if not resp.ok:
+        print(f"[WARN] No se pudo actualizar sync_status: {resp.status_code} {resp.text}")
+
+
 def main():
     if not RIOT_API_KEY or not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         print("FATAL: Faltan variables RIOT_API_KEY, SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY.")
@@ -58,6 +80,7 @@ def main():
     }
     riot_headers = {"X-Riot-Token": RIOT_API_KEY}
 
+    # 1. Leer jugadores activos
     resp = requests.get(
         f"{SUPABASE_URL}/rest/v1/players"
         "?active=eq.true&select=id,full_name,riot_game_name,riot_tag_line,puuid",
@@ -71,10 +94,24 @@ def main():
     players = resp.json()
     print(f"Jugadores activos: {len(players)}")
     if not players:
+        update_sync_status(sb_headers, 0, 0)
         return
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    # 2. Leer último snapshot de todos en una sola consulta
+    latest_resp = requests.get(
+        f"{SUPABASE_URL}/rest/v1/public_leaderboard"
+        "?select=player_id,tier,division,lp,wins,losses,hot_streak,captured_at",
+        headers=sb_headers,
+        timeout=15,
+    )
+    if not latest_resp.ok:
+        print(f"FATAL leyendo public_leaderboard: {latest_resp.status_code} {latest_resp.text}")
+        sys.exit(1)
+
+    latest_by_player = {row["player_id"]: row for row in latest_resp.json()}
+
     snapshots = []
+    sin_cambios = 0
 
     for p in players:
         pid = p["id"]
@@ -117,13 +154,30 @@ def main():
         soloq = next((e for e in entries if e.get("queueType") == "RANKED_SOLO_5x5"), None)
         if soloq:
             tier = soloq.get("tier", "UNRANKED")
-            division = None if tier in APEX_TIERS else soloq.get("rank")
+            division = None if tier in APEX_TIERS else (soloq.get("rank") or None)
             lp = int(soloq.get("leaguePoints", 0))
             wins = int(soloq.get("wins", 0))
             losses = int(soloq.get("losses", 0))
             hot_streak = bool(soloq.get("hotStreak", False))
         else:
             tier, division, lp, wins, losses, hot_streak = "UNRANKED", None, 0, 0, 0, False
+
+        prev = latest_by_player.get(pid)
+        sin_snapshot = (prev is None) or (prev.get("captured_at") is None)
+        estado_nuevo = (tier, division, lp, wins, losses, hot_streak)
+
+        if not sin_snapshot:
+            estado_prev = (
+                prev.get("tier") or "UNRANKED",
+                prev.get("division") or None,
+                int(prev.get("lp") or 0),
+                int(prev.get("wins") or 0),
+                int(prev.get("losses") or 0),
+                bool(prev.get("hot_streak", False)),
+            )
+            if estado_nuevo == estado_prev:
+                sin_cambios += 1
+                continue
 
         snapshots.append(
             {
@@ -135,26 +189,26 @@ def main():
                 "wins": wins,
                 "losses": losses,
                 "hot_streak": hot_streak,
-                "captured_at": now_iso,
+                "captured_at": datetime.now(timezone.utc).isoformat(),
             }
         )
-        print(f"[OK] {gname}#{tagline} -> {tier} {division or ''} {lp} LP")
+        print(f"[CAMBIO] {gname}#{tagline} -> {tier} {division or ''} {lp} LP ({wins}V/{losses}D)")
 
-    if not snapshots:
-        print("Sin snapshots para guardar.")
-        return
+    if snapshots:
+        ins = requests.post(
+            f"{SUPABASE_URL}/rest/v1/rank_snapshots",
+            headers={**sb_headers, "Prefer": "return=minimal"},
+            json=snapshots,
+            timeout=20,
+        )
+        if not ins.ok:
+            print(f"FATAL insertando snapshots: {ins.status_code} {ins.text}")
+            sys.exit(1)
+        print(f"Listo: {len(snapshots)} cambio(s) guardado(s), {sin_cambios} sin cambios.")
+    else:
+        print(f"Listo: sin cambios ({sin_cambios} jugador(es) revisados).")
 
-    ins = requests.post(
-        f"{SUPABASE_URL}/rest/v1/rank_snapshots",
-        headers={**sb_headers, "Prefer": "return=minimal"},
-        json=snapshots,
-        timeout=20,
-    )
-    if not ins.ok:
-        print(f"FATAL insertando snapshots: {ins.status_code} {ins.text}")
-        sys.exit(1)
-
-    print(f"Listo: {len(snapshots)} snapshots guardados.")
+    update_sync_status(sb_headers, len(players), len(snapshots))
 
 
 if __name__ == "__main__":
