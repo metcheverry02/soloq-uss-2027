@@ -13,6 +13,7 @@ from config import (
 from services import (
     cargar_leaderboard,
     fetch_soloq_snapshot,
+    formatear_rango,
     generar_codigo_y_hash,
     get_supabase_admin,
     normalizar_usuario_uss,
@@ -21,7 +22,6 @@ from services import (
     verificar_canal_twitch,
     verificar_codigo,
     verify_riot_las,
-    formatear_rango,
 )
 
 SESSION_TTL_MINUTES = 30
@@ -294,7 +294,7 @@ if auth:
             st.error("Ocurrió un error guardando los cambios. Intenta nuevamente.")
             st.stop()
 
-rango_msg = ""
+        rango_msg = ""
         if cambio_puuid:
             snap = fetch_soloq_snapshot(new_puuid)
             if snap:
@@ -485,4 +485,19 @@ else:
             .limit(1)
             .execute()
         )
-        if not player_res.data or not player_res.data[0].get("active
+        if not player_res.data or not player_res.data[0].get("active", True):
+            st.error("Tu inscripción no está activa o no fue encontrada.")
+            st.stop()
+
+        st.session_state.pop("perfil_pending_usuario_uss", None)
+        st.session_state["perfil_paso"] = "solicitar"
+        st.session_state["perfil_auth"] = {
+            "player_id": player_res.data[0]["id"],
+            "email": email_uss,
+            "verified_at": now_utc.isoformat(),
+        }
+        st.session_state["perfil_flash"] = (
+            "success",
+            "Acceso verificado. Edita los datos que necesites y presiona Guardar cambios.",
+        )
+        st.rerun()
