@@ -39,10 +39,6 @@ except Exception as exc:
     st.error("No se pudo cargar el ranking en este momento.")
     st.stop()
 
-if df.empty:
-    st.info("Aún no hay jugadores inscritos.")
-    st.page_link("views/inscribirse.py", label="Sé el primero en inscribirte", icon="📝")
-    st.stop()
 
 if df.empty:
     st.info("Aún no hay jugadores inscritos.")
