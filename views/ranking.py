@@ -107,7 +107,7 @@ busqueda = f3.text_input("Buscar por nombre", placeholder="Ej: Matías Etcheverr
 with f4:
     st.write("")
     st.write("")
-    solo_live = st.checkbox("Solo en vivo", disabled=en_vivo_df.empty)
+    solo_live = st.checkbox("Solo en vivo")
 
 df_view = df.copy()
 if sede_sel != "Todas":
