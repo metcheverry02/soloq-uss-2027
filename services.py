@@ -322,3 +322,109 @@ def cargar_leaderboard() -> pd.DataFrame:
     ).reset_index(drop=True)
     df["pos"] = df.index + 1
     return df
+
+def normalizar_twitch_username(raw: str) -> tuple[str | None, str | None]:
+    """Campo opcional. Acepta 'usuario', '@usuario' o URL de twitch.tv."""
+    txt = (raw or "").strip()
+    if not txt:
+        return None, None
+
+    m = re.fullmatch(
+        r"(?:https?://)?(?:www\.|m\.)?twitch\.tv/([a-zA-Z0-9_]+)/?(?:\?.*)?",
+        txt,
+        re.IGNORECASE,
+    )
+    user = m.group(1).lower() if m else txt.lstrip("@").strip().lower()
+
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_]{3,24}", user):
+        return (
+            None,
+            "Canal de Twitch inválido. Escribe tu usuario (4 a 25 caracteres: "
+            "letras sin tildes, números o guion bajo, sin empezar por '_').",
+        )
+    return user, None
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _get_twitch_app_token(client_id: str, client_secret: str) -> str | None:
+    try:
+        r = requests.post(
+            "https://id.twitch.tv/oauth2/token",
+            data={
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "grant_type": "client_credentials",
+            },
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        print(f"[TWITCH] Error pidiendo token: {exc}")
+        return None
+
+    if not r.ok:
+        print(f"[TWITCH] Error token HTTP {r.status_code}: {r.text[:200]}")
+        return None
+    return r.json().get("access_token")
+
+
+def _fetch_twitch_streams_batch(
+    chunk: list[str], client_id: str, client_secret: str
+) -> list[dict]:
+    token = _get_twitch_app_token(client_id, client_secret)
+    if not token:
+        return []
+
+    url = "https://api.twitch.tv/helix/streams"
+    params = [("user_login", u) for u in chunk]
+
+    for intento in range(2):
+        headers = {
+            "Client-Id": client_id,
+            "Authorization": f"Bearer {token}",
+        }
+        try:
+            r = requests.get(url, headers=headers, params=params, timeout=10)
+        except requests.RequestException as exc:
+            print(f"[TWITCH] Error de red: {exc}")
+            return []
+
+        if r.status_code == 401 and intento == 0:
+            _get_twitch_app_token.clear()
+            token = _get_twitch_app_token(client_id, client_secret)
+            if not token:
+                return []
+            continue
+
+        if not r.ok:
+            print(f"[TWITCH] Error HTTP {r.status_code}: {r.text[:200]}")
+            return []
+
+        return r.json().get("data", [])
+    return []
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def obtener_streams_en_vivo(usernames: tuple[str, ...]) -> dict[str, dict]:
+    """Devuelve {login_lower: {game_name, title, viewer_count}} solo para canales en vivo."""
+    limpios = [
+        u for u in usernames if re.fullmatch(r"[a-z0-9][a-z0-9_]{3,24}", u)
+    ]
+    if not limpios:
+        return {}
+
+    client_id = str(st.secrets.get("TWITCH_CLIENT_ID", "")).strip()
+    client_secret = str(st.secrets.get("TWITCH_CLIENT_SECRET", "")).strip()
+    if not client_id or not client_secret:
+        return {}
+
+    en_vivo: dict[str, dict] = {}
+    for i in range(0, len(limpios), 100):
+        chunk = limpios[i : i + 100]
+        for s in _fetch_twitch_streams_batch(chunk, client_id, client_secret):
+            if s.get("type") == "live" and s.get("user_login"):
+                en_vivo[s["user_login"].lower()] = {
+                    "game_name": s.get("game_name") or "",
+                    "title": s.get("title") or "",
+                    "viewer_count": int(s.get("viewer_count") or 0),
+                }
+    return en_vivo
