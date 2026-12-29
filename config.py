@@ -1,15 +1,139 @@
 from __future__ import annotations
 
-# Listas iniciales para pruebas (editar aquí para agregar más)
-SEDES = [
-    "Paicaví",
-    "Bellavista",
-]
+# Fuente única de verdad: sedes oficiales + Campus Virtual y sus carreras
+CARRERAS_POR_SEDE: dict[str, list[str]] = {
+    "Santiago": [
+        "Administración en Ecoturismo",
+        "Administración Pública",
+        "Animación Digital",
+        "Arquitectura",
+        "Bachillerato en Ciencias de la Salud",
+        "Bioquímica",
+        "Derecho",
+        "Enfermería",
+        "Fonoaudiología",
+        "Geología",
+        "Ingeniería Civil",
+        "Ingeniería Civil Eléctrica",
+        "Ingeniería Civil en Minas",
+        "Ingeniería Civil Industrial",
+        "Ingeniería Civil Informática",
+        "Ingeniería Civil Mecánica",
+        "Ingeniería Comercial",
+        "Kinesiología",
+        "Licenciatura en Arte y Conservación del Patrimonio",
+        "Licenciatura en Ciencias de la Actividad Física",
+        "Medicina",
+        "Medicina Veterinaria",
+        "Nutrición y Dietética",
+        "Obstetricia",
+        "Odontología",
+        "Pedagogía en Educación Básica",
+        "Pedagogía en Educación Diferencial",
+        "Pedagogía en Inglés",
+        "Psicología",
+        "Química y Farmacia",
+        "Tecnología Médica",
+        "Terapia Ocupacional",
+    ],
+    "Concepción": [
+        "Administración Pública",
+        "Animación Digital",
+        "Arquitectura",
+        "Bachillerato en Ciencias de la Salud",
+        "Derecho",
+        "Enfermería",
+        "Fonoaudiología",
+        "Geología",
+        "Ingeniería Civil",
+        "Ingeniería Civil Eléctrica",
+        "Ingeniería Civil en Minas",
+        "Ingeniería Civil Industrial",
+        "Ingeniería Civil Informática",
+        "Ingeniería Civil Mecánica",
+        "Ingeniería Comercial",
+        "Kinesiología",
+        "Medicina",
+        "Medicina Veterinaria",
+        "Nutrición y Dietética",
+        "Obstetricia",
+        "Odontología",
+        "Pedagogía en Educación Diferencial",
+        "Pedagogía en Inglés",
+        "Psicología",
+        "Química y Farmacia",
+        "Tecnología Médica",
+        "Terapia Ocupacional",
+    ],
+    "Valdivia": [
+        "Arquitectura",
+        "Bachillerato en Ciencias de la Salud",
+        "Derecho",
+        "Enfermería",
+        "Fonoaudiología",
+        "Ingeniería Civil Industrial",
+        "Ingeniería Civil Informática",
+        "Ingeniería Comercial",
+        "Kinesiología",
+        "Medicina",
+        "Medicina Veterinaria",
+        "Nutrición y Dietética",
+        "Obstetricia",
+        "Odontología",
+        "Psicología",
+        "Química y Farmacia",
+        "Tecnología Médica",
+        "Terapia Ocupacional",
+    ],
+    "De la Patagonia (Puerto Montt)": [
+        "Administración Pública",
+        "Arquitectura",
+        "Bachillerato en Ciencias de la Salud",
+        "Derecho",
+        "Enfermería",
+        "Fonoaudiología",
+        "Ingeniería Civil Industrial",
+        "Ingeniería Civil Informática",
+        "Ingeniería Comercial",
+        "Kinesiología",
+        "Medicina",
+        "Medicina Veterinaria",
+        "Nutrición y Dietética",
+        "Obstetricia",
+        "Odontología",
+        "Pedagogía en Educación Diferencial",
+        "Pedagogía en Inglés",
+        "Psicología",
+        "Química y Farmacia",
+        "Tecnología Médica",
+        "Terapia Ocupacional",
+    ],
+    "Campus Virtual": [
+        "Administración Pública (Online)",
+        "Contador Auditor (Online)",
+        "Ingeniería Civil Industrial (Online)",
+        "Ingeniería Civil Informática (Online)",
+        "Ingeniería Comercial (Online)",
+        "Ingeniería en Administración de Empresas (Online)",
+        "Ingeniería en Ciberseguridad y Auditoría Informática (Online)",
+        "Ingeniería en Gestión Logística (Online)",
+        "Ingeniería en Tecnologías de la Información (Online)",
+        "Ingeniería Industrial (Online)",
+        "Licenciatura en Trabajo Social (Online)",
+        "Trabajo Social (Online)",
+    ],
+}
 
-CARRERAS = [
-    "Ingeniería Civil",
-    "Ingeniería Civil Industrial",
-]
+SEDES: list[str] = list(CARRERAS_POR_SEDE.keys())
+CARRERAS: list[str] = sorted(
+    {carrera for lista in CARRERAS_POR_SEDE.values() for carrera in lista}
+)
+
+
+def carreras_de_sede(sede: str) -> list[str]:
+    """Devuelve solo las carreras disponibles en la sede indicada."""
+    return CARRERAS_POR_SEDE.get(sede, [])
+
 
 # Configuración institucional y de torneo
 USS_DOMAIN = "correo.uss.cl"
