@@ -3,12 +3,12 @@ from datetime import datetime, timedelta, timezone
 import streamlit as st
 
 from config import (
-    CARRERAS,
     CODE_TTL_MINUTES,
     MAX_CODE_ATTEMPTS,
     RESEND_COOLDOWN_SECONDS,
     SEDES,
     USS_DOMAIN,
+    carreras_de_sede,
 )
 from services import (
     cargar_leaderboard,
@@ -82,35 +82,45 @@ if inscripcion_ok:
 
 # ---------- PASO 1: DATOS + VALIDACIÓN RIOT + ENVÍO DE CÓDIGO ----------
 if st.session_state["registro_paso"] == "formulario":
-    with st.form("form_registro"):
+    with st.container(border=True):
         c1, c2 = st.columns(2)
-        nombre = c1.text_input("Nombre", placeholder="Ej: Matías")
-        apellido = c2.text_input("Apellido", placeholder="Ej: Etcheverry")
+        nombre = c1.text_input("Nombre", placeholder="Ej: Matías", key="reg_nombre")
+        apellido = c2.text_input("Apellido", placeholder="Ej: Etcheverry", key="reg_apellido")
 
         c3, c4 = st.columns([2, 1])
-        riot_name = c3.text_input("ID Riot (sin #)", placeholder="Ej: ING Etcheverry")
-        riot_tag = c4.text_input("Tag (sin #)", placeholder="Ej: ROMI")
+        riot_name = c3.text_input("ID Riot (sin #)", placeholder="Ej: ING Etcheverry", key="reg_riot_name")
+        riot_tag = c4.text_input("Tag (sin #)", placeholder="Ej: ROMI", key="reg_riot_tag")
 
         usuario_raw = st.text_input(
-            "Usuario USS",
+            "Usuario USS (lo que está antes del @)",
             placeholder="Ej: matias.etcheverry",
             help=f"Escribe solo lo que va antes de @{USS_DOMAIN}.",
+            key="reg_usuario_uss",
         )
         st.caption(f"El correo se completará como `usuario@{USS_DOMAIN}`.")
 
         c5, c6 = st.columns(2)
-        sede = c5.selectbox("Sede USS", SEDES)
-        carrera = c6.selectbox("Carrera", CARRERAS)
+        sede = c5.selectbox("Sede USS", SEDES, key="reg_sede")
+        carreras_disponibles = carreras_de_sede(sede)
+        # key vinculada a la sede para reiniciar limpiamente si el usuario cambia de sede
+        carrera = c6.selectbox(
+            "Carrera",
+            carreras_disponibles,
+            key=f"reg_carrera_{sede}",
+        )
+
         twitch_raw = st.text_input(
             "Canal de Twitch (opcional)",
             placeholder="Ej: tu_usuario o https://twitch.tv/tu_usuario",
+            key="reg_twitch",
         )
         acepta = st.checkbox(
             f"Acepto las bases del torneo y autorizo el uso de mi correo @{USS_DOMAIN} "
-            "únicamente para validar mi inscripción."
+            "únicamente para validar mi inscripción.",
+            key="reg_acepta",
         )
 
-        enviado = st.form_submit_button("Inscribirse", type="primary", use_container_width=True)
+        enviado = st.button("Inscribirse", type="primary", use_container_width=True, key="reg_submit")
 
     if st.button("¿Ya recibiste un código? Ingresarlo aquí"):
         st.session_state["registro_paso"] = "verificar"
@@ -128,6 +138,10 @@ if st.session_state["registro_paso"] == "formulario":
 
         if not acepta:
             st.error("Debes aceptar las bases y el uso del correo institucional para continuar.")
+            st.stop()
+
+        if carrera not in carreras_de_sede(sede):
+            st.error("La carrera seleccionada no está disponible en esa sede.")
             st.stop()
 
         usuario_uss, email_uss, err_user = normalizar_usuario_uss(usuario_raw)
@@ -259,7 +273,7 @@ else:
     st.subheader("Confirmar correo institucional")
     with st.form("form_codigo"):
         usuario_check = st.text_input(
-            "Usuario USS",
+            "Usuario USS (lo que está antes del @)",
             value=st.session_state.get("pending_usuario_uss", ""),
             help=f"Lo que va antes de @{USS_DOMAIN}.",
         )
