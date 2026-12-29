@@ -19,6 +19,7 @@ from services import (
     parse_iso_utc,
     send_verification_code,
     send_welcome_email,
+    verificar_canal_twitch,
     verificar_codigo,
     verify_riot_las,
 )
@@ -46,12 +47,18 @@ if flash:
 inscripcion_ok = st.session_state.get("inscripcion_ok")
 if inscripcion_ok:
     st.success(f"¡Inscripción confirmada! Bienvenido/a, **{inscripcion_ok['full_name']}**.")
+    twitch_linea = (
+        f"\n- **Twitch:** [twitch.tv/{inscripcion_ok['twitch_username']}]"
+        f"(https://twitch.tv/{inscripcion_ok['twitch_username']})"
+        if inscripcion_ok.get("twitch_username")
+        else ""
+    )
     st.markdown(
         f"""
-        - **Riot ID (LAS):** `{inscripcion_ok['riot_id']}`
-        - **Sede:** {inscripcion_ok['sede']}
-        - **Carrera:** {inscripcion_ok['career']}
-        - **Rango inicial detectado:** {inscripcion_ok['rango_inicial']}
+- **Riot ID (LAS):** `{inscripcion_ok['riot_id']}`
+- **Sede:** {inscripcion_ok['sede']}
+- **Carrera:** {inscripcion_ok['career']}
+- **Rango inicial detectado:** {inscripcion_ok['rango_inicial']}{twitch_linea}
         """
     )
     if inscripcion_ok.get("correo_ok"):
@@ -94,7 +101,10 @@ if st.session_state["registro_paso"] == "formulario":
         c5, c6 = st.columns(2)
         sede = c5.selectbox("Sede USS", SEDES)
         carrera = c6.selectbox("Carrera", CARRERAS)
-
+        twitch_raw = st.text_input(
+            "Canal de Twitch (opcional)",
+            placeholder="Ej: tu_usuario o https://twitch.tv/tu_usuario",
+        )
         acepta = st.checkbox(
             f"Acepto las bases del torneo y autorizo el uso de mi correo @{USS_DOMAIN} "
             "únicamente para validar mi inscripción."
@@ -127,7 +137,7 @@ if st.session_state["registro_paso"] == "formulario":
 
         admin = get_supabase_admin()
 
-        # 1. Evitar duplicados por correo antes de consultar Riot o enviar correo
+        # 1. Evitar duplicados por correo antes de consultar APIs o enviar correo
         dup_email = (
             admin.table("players")
             .select("id")
@@ -159,7 +169,16 @@ if st.session_state["registro_paso"] == "formulario":
                 )
                 st.stop()
 
-        # 3. Verificación rápida con Riot API (account-v1 + summoner-v4 LAS)
+        # 3. Validar canal de Twitch (opcional) antes de consultar Riot o Brevo
+        twitch_user = None
+        if twitch_raw.strip():
+            with st.spinner("Verificando canal de Twitch..."):
+                twitch_user, err_twitch = verificar_canal_twitch(twitch_raw)
+            if err_twitch:
+                st.error(err_twitch)
+                st.stop()
+
+        # 4. Verificación rápida con Riot API (account-v1 + summoner-v4 LAS)
         with st.status("Verificando Riot ID en LAS...", expanded=True) as status:
             acc, err_riot = verify_riot_las(riot_name, riot_tag)
             if err_riot:
@@ -186,7 +205,7 @@ if st.session_state["registro_paso"] == "formulario":
                 st.error(f"La cuenta **{riot_display}** ya está inscrita en el SoloQ Challenge.")
                 st.stop()
 
-            # 4. Generar código único y enviarlo por Brevo
+            # 5. Generar código único y enviarlo por Brevo
             st.write(f"Enviando código de verificación a **{email_uss}**...")
             full_name = f"{nombre} {apellido}"
             codigo, code_hash = generar_codigo_y_hash(email_uss)
@@ -214,6 +233,7 @@ if st.session_state["registro_paso"] == "formulario":
                     "riot_game_name": canon_name,
                     "riot_tag_line": canon_tag,
                     "puuid": puuid,
+                    "twitch_username": twitch_user,
                     "code_hash": code_hash,
                     "attempts": 0,
                     "expires_at": expires_at,
@@ -317,6 +337,7 @@ else:
                         "riot_game_name": pend["riot_game_name"],
                         "riot_tag_line": pend["riot_tag_line"],
                         "puuid": pend["puuid"],
+                        "twitch_username": pend.get("twitch_username"),
                         "active": True,
                     }
                 )
@@ -370,6 +391,7 @@ else:
             "career": pend["career"],
             "email": pend["uss_email"],
             "rango_inicial": rango_inicial,
+            "twitch_username": pend.get("twitch_username"),
             "correo_ok": correo_ok,
         }
         st.balloons()
