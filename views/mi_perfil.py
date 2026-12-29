@@ -116,3 +116,4 @@ if auth:
         carrera = c6.selectbox(
             "Carrera",
             carreras
+        )
