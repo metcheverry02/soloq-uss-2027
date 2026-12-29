@@ -1,3 +1,4 @@
+from supabase import create_client
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -5,6 +6,28 @@ import streamlit as st
 
 from config import CARRERAS, SEDES
 from services import cargar_leaderboard
+
+@st.cache_resource
+def _get_public_supabase():
+    return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+
+
+@st.cache_data(ttl=120)
+def cargar_ultima_sync() -> str | None:
+    try:
+        res = (
+            _get_public_supabase()
+            .table("sync_status")
+            .select("last_sync_at")
+            .eq("id", 1)
+            .limit(1)
+            .execute()
+        )
+        if res.data:
+            return res.data[0].get("last_sync_at")
+    except Exception:
+        return None
+    return None
 
 st.title("🏆 Ranking General — SoloQ Challenge USS")
 st.caption("Ordenado de mayor a menor elo oficial (Solo/Dúo · LAS).")
@@ -21,13 +44,24 @@ if df.empty:
     st.page_link("views/inscribirse.py", label="Sé el primero en inscribirte", icon="📝")
     st.stop()
 
-ts = pd.to_datetime(df["captured_at"], utc=True, errors="coerce")
-ultima = ts.max()
+if df.empty:
+    st.info("Aún no hay jugadores inscritos.")
+    st.page_link("views/inscribirse.py", label="Sé el primero en inscribirte", icon="📝")
+    st.stop()
+
+sync_raw = cargar_ultima_sync()
+ultima = pd.to_datetime(sync_raw, utc=True, errors="coerce") if sync_raw else pd.NaT
+if pd.isna(ultima):
+    ultima = pd.to_datetime(df["captured_at"], utc=True, errors="coerce").max()
+
 ultima_txt = (
     ultima.tz_convert(ZoneInfo("America/Santiago")).strftime("%d/%m %H:%M")
     if pd.notna(ultima)
     else "Pendiente"
 )
+top1 = df.iloc[0]
+
+m1, m2, m3, m4 = st.columns(4)
 top1 = df.iloc[0]
 
 m1, m2, m3, m4 = st.columns(4)
