@@ -365,7 +365,62 @@ def _get_twitch_app_token(client_id: str, client_secret: str) -> str | None:
         print(f"[TWITCH] Error token HTTP {r.status_code}: {r.text[:200]}")
         return None
     return r.json().get("access_token")
+def verificar_canal_twitch(raw: str) -> tuple[str | None, str | None]:
+    """
+    Valida formato y existencia del canal en Twitch vía GET /helix/users.
+    Devuelve (login_lower, error_msg). Si viene vacío, devuelve (None, None).
+    Si Twitch no responde o aún no hay claves cargadas, solo valida el formato
+    para no bloquear la inscripción.
+    """
+    user, err = normalizar_twitch_username(raw)
+    if err or not user:
+        return None, err
 
+    client_id = str(st.secrets.get("TWITCH_CLIENT_ID", "")).strip()
+    client_secret = str(st.secrets.get("TWITCH_CLIENT_SECRET", "")).strip()
+    if not client_id or not client_secret:
+        return user, None
+
+    token = _get_twitch_app_token(client_id, client_secret)
+    if not token:
+        return user, None
+
+    url = "https://api.twitch.tv/helix/users"
+    params = {"login": user}
+
+    for intento in range(2):
+        headers = {
+            "Client-Id": client_id,
+            "Authorization": f"Bearer {token}",
+        }
+        try:
+            r = requests.get(url, headers=headers, params=params, timeout=10)
+        except requests.RequestException as exc:
+            print(f"[TWITCH] Error verificando usuario '{user}': {exc}")
+            return user, None
+
+        if r.status_code == 401 and intento == 0:
+            _get_twitch_app_token.clear()
+            token = _get_twitch_app_token(client_id, client_secret)
+            if not token:
+                return user, None
+            continue
+
+        if not r.ok:
+            print(f"[TWITCH] Error HTTP {r.status_code} verificando '{user}': {r.text[:200]}")
+            return user, None
+
+        data = r.json().get("data", [])
+        if not data:
+            return (
+                None,
+                f"No encontramos el canal de Twitch '{user}'. "
+                "Revisa que esté bien escrito o déjalo vacío si no tienes canal.",
+            )
+
+        return (data[0].get("login") or user).lower(), None
+
+    return user, None
 
 def _fetch_twitch_streams_batch(
     chunk: list[str], client_id: str, client_secret: str
