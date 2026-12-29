@@ -187,3 +187,17 @@ def calc_lp_score(tier: str, division: str | None, lp: int) -> int:
     if tier in APEX_TIERS:
         return TIER_BASE[tier] + lp
     return TIER_BASE[tier] + DIV_OFFSET.get(division or "IV", 0) + lp
+
+TIER_LABELS_ES = {
+    "UNRANKED": "Sin rango",
+    "IRON": "Hierro",
+    "BRONZE": "Bronce",
+    "SILVER": "Plata",
+    "GOLD": "Oro",
+    "PLATINUM": "Platino",
+    "EMERALD": "Esmeralda",
+    "DIAMOND": "Diamante",
+    "MASTER": "Maestro",
+    "GRANDMASTER": "Gran Maestro",
+    "CHALLENGER": "Retador",
+}
