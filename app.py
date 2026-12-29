@@ -3,7 +3,7 @@ import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="SoloQ Challenge USS 2027",
-    page_icon="🏆",
+    page_icon="logo.png",
     layout="wide",
 )
 
