@@ -76,7 +76,7 @@ with st.container(border=True):
         """
 * **Anillo de League of Legends:** Para el ganador de cada categoría premiada (**1er lugar general**, **más victorias absolutas**, **mayor WR general** y **1er lugar de cada sede**).
 * **Diploma oficial:** Para el **1er lugar de cada carrera** (ranking general sin filtro de sede).
-* **Premio Pleno Perfecto (5/5):** Una **skin legendaria de 1820 RP a elección** para cualquier jugador que logre ganar simultáneamente las 5 categorías en un mismo split.
+* **Premio Pleno Perfecto (5/5):** Una **skin épica de 1350 RP a elección** para cualquier jugador que logre ganar simultáneamente las 5 categorías en un mismo split.
         """
     )
 
