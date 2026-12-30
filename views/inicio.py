@@ -47,9 +47,11 @@ with b1:
 with b2:
     st.page_link("views/ranking.py", label="Ver Ranking", icon="🏆", use_container_width=True)
 
-enlaces = [f"[Discord del torneo]({DISCORD_URL})"]
-if BASES_URL:
-    enlaces.append(f"[Bases oficiales]({BASES_URL})")
+c_disc, c_bases = st.columns([1, 1])
+with c_disc:
+    st.caption(f"[Discord del torneo]({DISCORD_URL})")
+with c_bases:
+    st.page_link("views/bases.py", label="Bases oficiales", icon="📜")
 
 st.caption(" · ".join(enlaces))
 st.caption(
