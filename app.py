@@ -60,7 +60,7 @@ def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
     )
 
 # Ajusta el nombre del archivo si la subiste como fondo.png
-aplicar_fondo("fondo.jpg", opacidad=0.18)
+aplicar_fondo("fondo.jpeg", opacidad=0.18)
 
 # Bloquea visualmente la selección de texto, el cursor y el espacio del iframe oculto
 st.markdown(
