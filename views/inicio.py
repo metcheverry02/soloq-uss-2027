@@ -11,6 +11,9 @@ with col_titulo:
 
 st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 
+st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
+st.info("🚀 **Inicio oficial:** miércoles **6 de enero**, junto con el reinicio de temporada.")
+
 st.markdown(
     """
     El **SoloQ Challenge USS** reúne a estudiantes de la **Universidad San Sebastián** en una
