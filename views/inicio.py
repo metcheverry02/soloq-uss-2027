@@ -53,7 +53,7 @@ with c_disc:
 with c_bases:
     st.page_link("views/bases.py", label="Bases oficiales", icon="📜")
 
-st.caption(" · ".join(enlaces))
+
 st.caption(
     "SoloQ Challenge USS no está respaldado por Riot Games y no refleja las opiniones "
     "ni puntos de vista de Riot Games ni de nadie involucrado oficialmente en la producción "
