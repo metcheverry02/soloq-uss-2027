@@ -69,6 +69,7 @@ pg = st.navigation(
         st.Page("views/inscribirse.py", title="Inscribirse", icon="📝"),
         st.Page("views/ranking.py", title="Ranking", icon="🏆"),
         st.Page("views/premios.py", title="Premios", icon="🏅"),
+        st.Page("views/bases.py", title="Bases", icon="📜"),
         st.Page("views/mi_perfil.py", title="Mi Perfil", icon="👤"),
     ]
 )
