@@ -146,7 +146,7 @@ MAX_CODE_ATTEMPTS = 5
 
 # Enlaces de comunidad (reemplazar cuando los tengas listos)
 DISCORD_URL = "https://discord.gg/baFa3Yt5ns"
-BASES_URL = "https://soloqchallengeuss.streamlit.app/bases"  # Opcional: enlace a Notion/PDF/Drive con las bases
+BASES_URL = ""  # Opcional: enlace a Notion/PDF/Drive con las bases
 
 # Escalas de ranking Solo/Dúo
 APEX_TIERS = {"MASTER", "GRANDMASTER", "CHALLENGER"}
