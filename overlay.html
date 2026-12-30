@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Overlay SoloQ Challenge USS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: transparent;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .card {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-left: 5px solid #38bdf8;
+      border-radius: 12px;
+      padding: 12px 18px;
+      color: #f8fafc;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      min-width: 280px;
+    }
+    .pos-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(56, 189, 248, 0.15);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-width: 58px;
+    }
+    .pos-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+    .pos-num { font-size: 22px; font-weight: 800; color: #38bdf8; line-height: 1.1; }
+    .info { display: flex; flex-direction: column; gap: 2px; }
+    .riot-id { font-size: 16px; font-weight: 700; color: #ffffff; }
+    .elo-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cbd5e1; }
+    .lp { color: #facc15; font-weight: 700; }
+    .badge { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .error { color: #fca5a5; font-size: 13px; background: rgba(15,23,42,0.85); padding: 8px 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    // Pega aquí tu Project URL y tu clave PÚBLICA (SUPABASE_KEY / anon / sb_publishable_...)
+    // NUNCA pongas la service_role ni la RIOT_API_KEY
+    const SUPABASE_URL = "https://sporlxachdmlzvvhxigh.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_C-Ts_6U9uX9e7w3LsZDlig_fciWsJac";
+
+    const TIER_ORDER = {
+      UNRANKED: 0, IRON: 1, BRONZE: 2, SILVER: 3, GOLD: 4,
+      PLATINUM: 5, EMERALD: 6, DIAMOND: 7, MASTER: 8, GRANDMASTER: 9, CHALLENGER: 10
+    };
+    const DIV_ORDER = { IV: 1, III: 2, II: 3, I: 4 };
+    const APEX = new Set(["MASTER", "GRANDMASTER", "CHALLENGER"]);
+
+    const params = new URLSearchParams(window.location.search);
+    const targetId = (params.get("id") || "").trim().toLowerCase();
+
+    function formatearRango(tier, div) {
+      if (!tier || tier === "UNRANKED") return "UNRANKED";
+      return APEX.has(tier) ? tier : `${tier} ${div || ""}`.trim();
+    }
+
+    async function cargarOverlay() {
+      const app = document.getElementById("app");
+      if (!targetId) {
+        app.innerHTML = `<div class="error">Falta el parámetro ?id=Nombre#TAG en la URL</div>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/public_leaderboard?select=*`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+
+        const ordenados = rows.map(r => {
+          const wins = r.wins || 0;
+          const losses = r.losses || 0;
+          const total = wins + losses;
+          return {
+            ...r,
+            riot_id: `${r.riot_game_name}#${r.riot_tag_line}`,
+            partidas: total,
+            wr: total > 0 ? (wins / total) * 100 : 0,
+            tier_rank: TIER_ORDER[r.tier] ?? 0,
+            div_rank: APEX.has(r.tier) ? 4 : (DIV_ORDER[r.division] ?? -1)
+          };
+        }).sort((a, b) =>
+          (b.tier_rank - a.tier_rank) ||
+          (b.div_rank - a.div_rank) ||
+          (b.lp - a.lp) ||
+          (b.wr - a.wr) ||
+          (b.wins - a.wins)
+        );
+
+        const idx = ordenados.findIndex(p => p.riot_id.toLowerCase() === targetId);
+        if (idx === -1) {
+          app.innerHTML = `<div class="error">Jugador no encontrado en el ranking</div>`;
+          return;
+        }
+
+        const p = ordenados[idx];
+        const pos = idx + 1;
+        const racha = p.hot_streak ? " 🔥" : "";
+
+        app.innerHTML = `
+          <div class="card">
+            <div class="pos-box">
+              <span class="pos-label">Rank</span>
+              <span class="pos-num">#${pos}</span>
+            </div>
+            <div class="info">
+              <div class="riot-id">${p.riot_id}${racha}</div>
+              <div class="elo-row">
+                <span>${formatearRango(p.tier, p.division)}</span>
+                <span class="lp">${p.lp} LP</span>
+              </div>
+              <div class="badge">SoloQ Challenge USS · ${p.wins}V - ${p.losses}D (${p.wr.toFixed(0)}%)</div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Carga inicial + actualización automática cada 10 minutos (600000 ms)
+    cargarOverlay();
+    setInterval(cargarOverlay, 600000);
+  </script>
+</body>
+</html>
