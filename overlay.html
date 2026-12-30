@@ -56,6 +56,19 @@
       UNRANKED: 0, IRON: 1, BRONZE: 2, SILVER: 3, GOLD: 4,
       PLATINUM: 5, EMERALD: 6, DIAMOND: 7, MASTER: 8, GRANDMASTER: 9, CHALLENGER: 10
     };
+    const TIER_ES = {
+      UNRANKED: "SIN RANGO",
+      IRON: "HIERRO",
+      BRONZE: "BRONCE",
+      SILVER: "PLATA",
+      GOLD: "ORO",
+      PLATINUM: "PLATINO",
+      EMERALD: "ESMERALDA",
+      DIAMOND: "DIAMANTE",
+      MASTER: "MAESTRO",
+      GRANDMASTER: "GRAN MAESTRO",
+      CHALLENGER: "RETADOR"
+    };
     const DIV_ORDER = { IV: 1, III: 2, II: 3, I: 4 };
     const APEX = new Set(["MASTER", "GRANDMASTER", "CHALLENGER"]);
 
@@ -63,8 +76,9 @@
     const targetId = (params.get("id") || "").trim().toLowerCase();
 
     function formatearRango(tier, div) {
-      if (!tier || tier === "UNRANKED") return "UNRANKED";
-      return APEX.has(tier) ? tier : `${tier} ${div || ""}`.trim();
+      if (!tier || tier === "UNRANKED") return "SIN RANGO";
+      const tierEs = TIER_ES[tier] || tier;
+      return APEX.has(tier) ? tierEs : `${tierEs} ${div || ""}`.trim();
     }
 
     async function cargarOverlay() {
