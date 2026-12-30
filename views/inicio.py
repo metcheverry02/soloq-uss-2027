@@ -55,3 +55,22 @@ st.caption(
     "ni puntos de vista de Riot Games ni de nadie involucrado oficialmente en la producción "
     "o gestión de League of Legends."
 )
+with st.container(border=True):
+    st.subheader("🏅 Premios SoloQ Challenge USS 2027")
+    st.markdown(
+        """
+* **1er lugar general** (mayor elo oficial Solo/Dúo en LAS)
+* **1er lugar en victorias absolutas** (mayor cantidad de partidas ganadas)
+* **1er lugar de cada sede** (Santiago, Concepción, Valdivia, De la Patagonia y Campus Virtual)
+* **1er lugar de cada carrera** (ranking general sin filtro de sede)
+* **Mayor winrate general** (mínimo 100 partidas registradas)
+
+**Premios acumulables y Pleno Perfecto:** Una misma persona puede ganar más de una categoría. Si un jugador logra el **pleno total** (General, Victorias, Mayor WR, Sede y Carrera), recibirá un **premio extra especial**.
+        """
+    )
+    st.page_link(
+        "views/premios.py",
+        label="Ver líderes y tabla de premios",
+        icon="🏅",
+        use_container_width=True,
+    )
