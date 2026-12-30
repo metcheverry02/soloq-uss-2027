@@ -94,7 +94,18 @@ Una vez iniciado el semestre académico, el proyecto será postulado a **fondos 
         """
     )
 
-# --- 6. Nota Legal y Comunidad ---
+# --- 6. Verificación de Identidad ---
+with st.container(border=True):
+    st.subheader("6. Verificación de Identidad y Entrega de Premios")
+    st.markdown(
+        """
+Una vez finalizado cada split, y **de forma previa a la entrega de cualquier premio** (anillos, diplomas, skin legendaria o dinero proveniente de fondos concursables), la organización realizará una **verificación de identidad obligatoria** a todos los ganadores.
+
+Esto tiene como objetivo confirmar que el estudiante corresponde efectivamente al titular de la cuenta inscrita, de su correo institucional y de la sede y carrera declaradas. En caso de no superar o rechazar esta verificación, el premio pasará al siguiente lugar correspondiente en el ranking.
+        """
+    )
+
+# --- 7. Nota Legal y Comunidad ---
 st.divider()
 col_a, col_b = st.columns(2)
 with col_a:
