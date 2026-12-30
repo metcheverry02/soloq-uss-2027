@@ -15,7 +15,7 @@ with st.container(border=True):
         f"""
 * **Quiénes participan:** Estudiantes vigentes de la **Universidad San Sebastián** de todas sus sedes (**Santiago**, **Concepción**, **Valdivia**, **De la Patagonia** y **Campus Virtual**).
 * **Verificación:** Toda inscripción exige un correo institucional `@{USS_DOMAIN}` válido y una cuenta de League of Legends registrada en el servidor **LAS**.
-* **Modalidad:** Clasificatoria **Solo/Dúo** (`RANKED_SOLO/5x5`). El ranking se ordena estrictamente según el elo oficial de Riot Games (**Tier → División → LP**), usando winrate y victorias como criterios de desempate.
+* **Modalidad:** Clasificatoria **Solo/Dúo** (`RANKED_SOLO/DÚO`). El ranking se ordena estrictamente según el elo oficial de Riot Games (**Tier → División → LP**), usando winrate y victorias como criterios de desempate.
 * **Cuenta única:** Cada estudiante puede inscribir únicamente **una (1) cuenta** de League of Legends.
         """
     )
