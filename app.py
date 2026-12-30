@@ -1,3 +1,5 @@
+import base64
+from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -6,6 +8,59 @@ st.set_page_config(
     page_icon="logo.png",
     layout="wide",
 )
+
+def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
+    archivo = Path(ruta_imagen)
+    if not archivo.exists():
+        return
+    ext = archivo.suffix.lower().lstrip(".")
+    mime = "jpeg" if ext in ("jpg", "jpeg") else "png"
+    b64 = base64.b64encode(archivo.read_bytes()).decode("utf-8")
+
+    st.markdown(
+        f"""
+        <style>
+        /* Fondo base oscuro */
+        [data-testid="stAppViewContainer"] {{
+            background-color: #0b1020;
+            position: relative;
+        }}
+
+        /* Imagen de fondo lejana con opacidad reducida */
+        [data-testid="stAppViewContainer"]::before {{
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/{mime};base64,{b64}");
+            background-size: cover;
+            background-position: center top;
+            background-repeat: no-repeat;
+            opacity: {opacidad};
+            filter: blur(1.5px);
+            pointer-events: none;
+            z-index: 0;
+        }}
+
+        /* Mantiene todo el contenido nítido por encima del fondo */
+        [data-testid="stAppViewContainer"] > .main,
+        [data-testid="stMainBlockContainer"],
+        section.main {{
+            position: relative;
+            z-index: 1;
+            background: transparent;
+        }}
+
+        /* Header superior transparente para que no tape la imagen */
+        [data-testid="stHeader"] {{
+            background: transparent;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# Ajusta el nombre del archivo si la subiste como fondo.png
+aplicar_fondo("fondo.jpg", opacidad=0.18)
 
 # Bloquea visualmente la selección de texto, el cursor y el espacio del iframe oculto
 st.markdown(
