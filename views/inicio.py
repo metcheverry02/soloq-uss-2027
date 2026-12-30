@@ -9,7 +9,6 @@ with col_logo:
 with col_titulo:
     st.title("SoloQ Challenge USS — Temporada 2027")
 
-st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 
 st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 st.info("🚀 **Inicio oficial:** miércoles **6 de enero**, junto con el reinicio de temporada.")
