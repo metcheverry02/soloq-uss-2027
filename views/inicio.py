@@ -7,7 +7,7 @@ col_logo, col_titulo = st.columns([1, 10], gap="small", vertical_alignment="cent
 with col_logo:
     st.image("logo.png", width=120)
 with col_titulo:
-    st.title("SoloQ Challenge USS — Temporada 1 2027")
+    st.title("SoloQ Challenge USS — Temporada 2027")
 
 st.subheader("¡Bienvenido a la competencia universitaria de Solo/Dúo en LAS!")
 
