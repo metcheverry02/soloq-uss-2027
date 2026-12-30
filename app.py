@@ -9,29 +9,17 @@ st.set_page_config(
     layout="wide",
 )
 
-def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
-    archivo = Path(ruta_imagen)
-    if not archivo.exists():
-        return
-    ext = archivo.suffix.lower().lstrip(".")
-    mime = "jpeg" if ext in ("jpg", "jpeg") else "png"
-    b64 = base64.b64encode(archivo.read_bytes()).decode("utf-8")
 
-    st.markdown(
-        f"""
-        <style>
-        /* Fondo base oscuro */
-        [data-testid="stAppViewContainer"] {{
-            background-color: #0b1020;
-            position: relative;
-        }}
-
-        /* Imagen de fondo lejana con opacidad reducida */
-        [data-testid="stAppViewContainer"]::before {{
-            content: "";
+def aplicar_fondo_y_estilos(ruta_imagen: str = "fondo.jpeg", opacidad: float = 0.20):
+    archivo = Path(__file__).resolve().parent / ruta_imagen
+    if archivo.exists():
+        b64 = base64.b64encode(archivo.read_bytes()).decode("utf-8")
+        bg_div = '<div class="soloq-bg-layer"></div>'
+        bg_css = f"""
+        .soloq-bg-layer {{
             position: fixed;
             inset: 0;
-            background-image: url("data:image/{mime};base64,{b64}");
+            background-image: url("data:image/jpeg;base64,{b64}");
             background-size: cover;
             background-position: center top;
             background-repeat: no-repeat;
@@ -40,56 +28,106 @@ def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
             pointer-events: none;
             z-index: 0;
         }}
+        """
+    else:
+        bg_div = ""
+        bg_css = ""
 
-        /* Mantiene todo el contenido nítido por encima del fondo */
+    st.markdown(
+        f"""
+        {bg_div}
+        <style>
+        /* Fondo base oscuro y contenedores transparentes */
+        html, body, .stApp,
+        [data-testid="stAppViewContainer"],
         [data-testid="stAppViewContainer"] > .main,
+        section[data-testid="stMain"],
         [data-testid="stMainBlockContainer"],
-        section.main {{
-            position: relative;
-            z-index: 1;
-            background: transparent;
+        [data-testid="stHeader"] {{
+            background: transparent !important;
         }}
 
-        /* Header superior transparente para que no tape la imagen */
+        .stApp {{
+            background-color: #0b1020 !important;
+        }}
+
+        section[data-testid="stSidebar"] {{
+            background-color: rgba(11, 16, 32, 0.90) !important;
+        }}
+
+        {bg_css}
+
+        /* Mantiene todo el contenido nítido por encima del fondo */
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"],
         [data-testid="stHeader"] {{
-            background: transparent;
+            position: relative;
+            z-index: 1;
+        }}
+
+        /* Botones principales: celeste sobrio estilo O'Higgins con letras blancas */
+        button[kind="primary"],
+        button[data-testid="baseButton-primary"],
+        div[data-testid="stFormSubmitButton"] > button {{
+            background-color: #0284c7 !important;
+            border: 1px solid #38bdf8 !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            border-radius: 8px !important;
+            transition: background-color 0.2s ease, border-color 0.2s ease !important;
+        }}
+
+        button[kind="primary"]:hover,
+        button[data-testid="baseButton-primary"]:hover,
+        div[data-testid="stFormSubmitButton"] > button:hover {{
+            background-color: #0369a1 !important;
+            border-color: #7dd3fc !important;
+            color: #ffffff !important;
+        }}
+
+        /* Botones secundarios */
+        button[kind="secondary"],
+        button[data-testid="baseButton-secondary"] {{
+            background-color: rgba(15, 23, 42, 0.75) !important;
+            border: 1px solid rgba(56, 189, 248, 0.45) !important;
+            color: #e2e8f0 !important;
+            border-radius: 8px !important;
+        }}
+
+        button[kind="secondary"]:hover,
+        button[data-testid="baseButton-secondary"]:hover {{
+            border-color: #38bdf8 !important;
+            color: #ffffff !important;
+        }}
+
+        /* Bloquea visualmente la selección de texto, el cursor y el espacio del iframe oculto */
+        div[data-baseweb="select"] input {{
+            caret-color: transparent !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            pointer-events: none !important;
+            cursor: pointer !important;
+        }}
+        div[data-baseweb="select"] input::selection {{
+            background: transparent !important;
+        }}
+        div[data-testid="stElementContainer"]:has(iframe[height="0"]),
+        div.element-container:has(iframe[height="0"]) {{
+            position: absolute !important;
+            width: 0 !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none !important;
         }}
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-# Ajusta el nombre del archivo si la subiste como fondo.png
-aplicar_fondo("fondo.jpeg", opacidad=0.18)
 
-# Bloquea visualmente la selección de texto, el cursor y el espacio del iframe oculto
-st.markdown(
-    """
-    <style>
-    div[data-baseweb="select"] input {
-        caret-color: transparent !important;
-        user-select: none !important;
-        -webkit-user-select: none !important;
-        pointer-events: none !important;
-        cursor: pointer !important;
-    }
-    div[data-baseweb="select"] input::selection {
-        background: transparent !important;
-    }
-    div[data-testid="stElementContainer"]:has(iframe[height="0"]),
-    div.element-container:has(iframe[height="0"]) {
-        position: absolute !important;
-        width: 0 !important;
-        height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        pointer-events: none !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+aplicar_fondo_y_estilos("fondo.jpeg", opacidad=0.20)
 
 # Impide escribir en los selectbox (PC) y evita que se abra el teclado (móvil)
 components.html(
