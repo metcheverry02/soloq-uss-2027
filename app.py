@@ -62,6 +62,33 @@ def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
 # Ajusta el nombre del archivo si la subiste como fondo.png
 aplicar_fondo("fondo.jpeg", opacidad=0.18)
 
+def aplicar_fondo_sidebar(ruta_imagen: str = "fondo_sidebar.jpg", opacidad_oscura: float = 0.75):
+    archivo = Path(__file__).resolve().parent / ruta_imagen
+    if not archivo.exists():
+        return
+    ext = archivo.suffix.lower().lstrip(".")
+    mime = "jpeg" if ext in ("jpg", "jpeg") else "png"
+    b64 = base64.b64encode(archivo.read_bytes()).decode("utf-8")
+
+    st.markdown(
+        f"""
+        <style>
+        section[data-testid="stSidebar"] {{
+            background-image: linear-gradient(
+                rgba(11, 16, 32, {opacidad_oscura}),
+                rgba(11, 16, 32, {opacidad_oscura})
+            ), url("data:image/{mime};base64,{b64}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+aplicar_fondo_sidebar("fondo_sidebar.jpeg", opacidad_oscura=0.75)
+
 # Bloquea visualmente la selección de texto, el cursor y el espacio del iframe oculto
 st.markdown(
     """
