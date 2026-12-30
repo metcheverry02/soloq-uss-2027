@@ -10,7 +10,7 @@ st.set_page_config(
 )
 
 def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
-    archivo = Path(__file__).resolve().parent / ruta_imagen
+    archivo = Path(ruta_imagen)
     if not archivo.exists():
         return
     ext = archivo.suffix.lower().lstrip(".")
@@ -53,22 +53,6 @@ def aplicar_fondo(ruta_imagen: str, opacidad: float = 0.18):
         /* Header superior transparente para que no tape la imagen */
         [data-testid="stHeader"] {{
             background: transparent;
-        }}
-
-        /* Fondo sólido para bloques con borde, formularios, expanders y métricas */
-        div[data-testid="stVerticalBlockBorderWrapper"],
-        div[data-testid="stForm"],
-        div[data-testid="stExpander"],
-        div[data-testid="stMetric"] {{
-            background-color: #0b1020 !important;
-            border: 1px solid rgba(148, 163, 184, 0.22) !important;
-            border-radius: 10px !important;
-        }}
-
-        /* Evita doble fondo o bordes internos raros */
-        div[data-testid="stVerticalBlockBorderWrapper"] > div,
-        div[data-testid="stExpander"] details {{
-            background-color: transparent !important;
         }}
         </style>
         """,
