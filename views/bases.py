@@ -32,7 +32,10 @@ c1, c2, c3 = st.columns(3)
 with c1:
     with st.container(border=True):
         st.markdown("#### Split 1 — First Stand")
-        st.caption("Finaliza el mismo día de la **Final de First Stand**.")
+        st.caption(
+            "Inicia el **6 de enero** (reinicio de temporada) y finaliza "
+            "el mismo día de la **Final de First Stand**."
+        )
 with c2:
     with st.container(border=True):
         st.markdown("#### Split 2 — MSI")
