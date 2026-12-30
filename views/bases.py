@@ -23,7 +23,8 @@ with st.container(border=True):
 # --- 2. Splits y Fechas de Cierre ---
 st.subheader("2. Calendario: 3 Splits Independientes")
 st.markdown(
-    "La temporada se divide en **3 splits**, cada uno con sus propios ganadores y reparto "
+    "La competencia **inicia el miércoles 6 de enero**, junto con el reinicio de temporada. "
+    "Se divide en **3 splits**, cada uno con sus propios ganadores y reparto "
     "de los premios o fondos acumulados hasta esa fecha:"
 )
 
